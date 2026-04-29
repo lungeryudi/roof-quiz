@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Roof Analyzer</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --ink: #1f2328;
+    --muted: #5b6470;
+    --border: #e3e5e8;
+    --accent: #c8462c;
+    --accent-ink: #ffffff;
+    --error: #b3261e;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 48px;
+  }
+  .app {
+    width: 100%;
+    max-width: 560px;
+  }
+  header.brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .progress {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress > div {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width .25s ease;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px 24px;
+  }
+  h1 {
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 0 0 8px;
+    font-weight: 650;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 20px;
+  }
+  label.opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    user-select: none;
+  }
+  label.opt:hover { border-color: #c9ccd1; }
+  label.opt input { accent-color: var(--accent); margin: 0; }
+  label.opt.checked { border-color: var(--accent); background: #fff7f4; }
+  .field { margin-bottom: 14px; }
+  .field label.lbl {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(200,70,44,.15);
+  }
+  .err { color: var(--error); font-size: 13px; margin-top: 6px; min-height: 18px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    padding: 14px 18px;
+    border: 1px solid transparent;
+    font-weight: 600;
+    transition: transform .05s, background .15s, color .15s, border-color .15s;
+    min-height: 48px;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    flex: 1;
+  }
+  .btn-primary:disabled {
+    background: #d9b9b0;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--border);
+  }
+  .file-drop {
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .file-drop.has-file { border-style: solid; border-color: var(--accent); color: var(--ink); background: #fff7f4; }
+  .file-drop input { display: none; }
+  .thumb {
+    margin-top: 10px;
+    max-width: 100%;
+    max-height: 180px;
+    border-radius: 8px;
+    display: block;
+  }
+  .step { display: none; }
+  .step.active { display: block; }
+  .confirm {
+    text-align: center;
+  }
+  .confirm h1 { font-size: 24px; margin-bottom: 10px; }
+  .confirm p { color: var(--muted); margin: 0 0 22px; }
+  .owner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 24px 0 8px;
+  }
+  .owner img {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #fff;
+    box-shadow: var(--shadow);
+  }
+  .owner .name { font-weight: 600; margin-top: 10px; }
+  .owner .sig { color: var(--muted); font-size: 14px; }
+  .wa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #25d366;
+    color: #fff;
+    text-decoration: none;
+    padding: 16px 22px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 17px;
+    width: 100%;
+    margin: 8px 0 6px;
+  }
+  .wa-btn svg { width: 22px; height: 22px; }
+  .legal { color: var(--muted); font-size: 12px; margin-top: 16px; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="brand">Roof Analyzer</header>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <div class="card" id="card">
+    <!-- Steps render here -->
+  </div>
+</div>
+
+<script>
+  /* ============================================================
+     EDIT THESE FOUR CONSTANTS BEFORE GOING LIVE
+     ============================================================ */
+  const WEBHOOK_URL      = "https://hook.us2.make.com/bxna8ehd1rebx2v1xgj3qyvmsprzayvk";
+  const OWNER_PHOTO_URL  = "https://placehold.co/200x200?text=Owner";
+  const OWNER_NAME       = "Owner Name";
+  // International format, no "+" or spaces, e.g. 15551234567
+  const WHATSAPP_NUMBER  = "15551234567";
+  const SUPABASE_URL     = "https://ujyvrdlpzxbwmlmvcmuf.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqeXZyZGxwenhid21sbXZjbXVmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NzY2NTgsImV4cCI6MjA5MzA1MjY1OH0.xz2khp2qeuz8xbcgZH-FeuzqTSi_0SngoH2jZdduQAk";
+  const SUPABASE_BUCKET  = "roof photos";
+  /* ============================================================ */
+
+  const state = {
+    answers: {
+      property_type: "",
+      roof_age: "",
+      roof_material: "",
+      visible_damage: "",
+      leak_history: "",
+      last_inspection: "",
+      desired_style: "",
+      budget_range: "",
+      full_name: "",
+      email: "",
+      phone: "",
+      street_address: "",
+      zip_code: "",
+      roof_photo_url: "",
+      roof_photo_base64: ""
+    },
+    photoUploading: false,
+    stepIndex: 0
+  };
+
+  const card = document.getElementById("card");
+  const bar  = document.getElementById("bar");
+
+  // -------------------- Step definitions --------------------
+  // Each step: { render(), validate() -> string|null, key (optional) }
+  const steps = [
+    {
+      title: "Is this a residential or commercial property?",
+      sub: "We'll tailor the next questions based on your answer.",
+      render() {
+        return choices("property_type", [
+          { v: "residential", l: "Residential (home)" },
+          { v: "commercial",  l: "Commercial (business or rental)" }
+        ]);
+      },
+      validate() { return state.answers.property_type ? null : "Please choose one."; }
+    },
+    {
+      title() {
+        return state.answers.property_type === "commercial"
+          ? "How old is the roof on the building?"
+          : "How old is the roof on your home?";
+      },
+      sub: "A rough estimate is fine.",
+      render() {
+        return choices("roof_age", [
+          { v: "0-5",   l: "Less than 5 years" },
+          { v: "6-15",  l: "5–15 years" },
+          { v: "16-25", l: "16–25 years" },
+          { v: "25+",   l: "Over 25 years" },
+          { v: "unknown", l: "Not sure" }
+        ]);
+      },
+      validate() { return state.answers.roof_age ? null : "Please choose one."; }
+    },
+    {
+      title: "What material is the roof?",
+      sub: "Pick the closest match.",
+      render() {
+        return choices("roof_material", [
+          { v: "asphalt_shingle", l: "Asphalt shingles" },
+          { v: "metal",           l: "Metal (panels or standing seam)" },
+          { v: "tile",            l: "Tile (clay or concrete)" },
+          { v: "flat_membrane",   l: "Flat roof (TPO, EPDM, modified bitumen)" },
+          { v: "wood_shake",      l: "Wood shake" },
+          { v: "unknown",         l: "Not sure" }
+        ]);
+      },
+      validate() { return state.answers.roof_material ? null : "Please choose one."; }
+    },
+    {
+      title: "Any visible damage from the ground?",
+      sub: "Missing shingles, sagging, dark streaks, granules in gutters, etc.",
+      render() {
+        return choices("visible_damage", [
+          { v: "none",     l: "None that I can see" },
+          { v: "minor",    l: "A few minor spots" },
+          { v: "moderate", l: "Several areas of concern" },
+          { v: "severe",   l: "Obvious widespread damage" }
+        ]);
+      },
+      validate() { return state.answers.visible_damage ? null : "Please choose one."; }
+    },
+    {
+      title: "Have you had any leaks in the last 2 years?",
+      render() {
+        return choices("leak_history", [
+          { v: "none",       l: "No leaks" },
+          { v: "one",        l: "One leak" },
+          { v: "multiple",   l: "More than one leak" },
+          { v: "ongoing",    l: "Active leak right now" }
+        ]);
+      },
+      validate() { return state.answers.leak_history ? null : "Please choose one."; }
+    },
+    {
+      title: "When was the last professional inspection?",
+      render() {
+        return choices("last_inspection", [
+          { v: "lt_1y",   l: "Within the last year" },
+          { v: "1_3y",    l: "1–3 years ago" },
+          { v: "gt_3y",   l: "More than 3 years ago" },
+          { v: "never",   l: "Never had one" }
+        ]);
+      },
+      validate() { return state.answers.last_inspection ? null : "Please choose one."; }
+    },
+    {
+      title: "If you replaced it, what style would you want?",
+      sub: "Doesn't lock you in — helps us price options.",
+      render() {
+        return choices("desired_style", [
+          { v: "match_existing", l: "Same as what's there" },
+          { v: "asphalt_shingle", l: "Asphalt shingles" },
+          { v: "metal",           l: "Metal" },
+          { v: "tile",            l: "Tile" },
+          { v: "flat_membrane",   l: "Flat / membrane" },
+          { v: "open",            l: "Open to recommendations" }
+        ]);
+      },
+      validate() { return state.answers.desired_style ? null : "Please choose one."; }
+    },
+    {
+      title: "What's your budget range?",
+      sub: "Ballpark only. We'll work within it.",
+      render() {
+        return choices("budget_range", [
+          { v: "lt_5k",     l: "Under $5,000 (likely a repair)" },
+          { v: "5k_15k",    l: "$5,000 – $15,000" },
+          { v: "15k_30k",   l: "$15,000 – $30,000" },
+          { v: "30k_plus",  l: "$30,000+" },
+          { v: "need_quote", l: "Not sure — I want a quote" }
+        ]);
+      },
+      validate() { return state.answers.budget_range ? null : "Please choose one."; }
+    },
+    {
+      title: "Add a photo of the roof (optional)",
+      sub: "A clear photo helps us rate the condition. JPG or PNG, up to 8 MB.",
+      render() {
+        const has = !!state.answers.roof_photo_base64;
+        const uploaded = !!state.answers.roof_photo_url;
+        const uploading = state.photoUploading;
+        let label;
+        if (uploading)      label = "Uploading…";
+        else if (uploaded)  label = "Photo uploaded — tap to replace";
+        else if (has)       label = "Upload failed — tap to retry";
+        else                label = "Tap to upload a photo";
+        return `
+          <label class="file-drop ${has ? "has-file" : ""}" id="drop">
+            <span id="dropText">${label}</span>
+            <input type="file" id="photo" accept="image/jpeg,image/png" />
+            ${has ? `<img class="thumb" id="thumb" src="${state.answers.roof_photo_base64}" alt="Roof preview" />` : ""}
+          </label>
+          <div class="err" id="err_photo"></div>
+        `;
+      },
+      after() {
+        const input = document.getElementById("photo");
+        input.addEventListener("change", async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const errEl = document.getElementById("err_photo");
+          errEl.textContent = "";
+          if (f.size > 8 * 1024 * 1024) {
+            errEl.textContent = "That file is over 8 MB. Try a smaller one.";
+            return;
+          }
+          // Show local preview immediately while we upload
+          const b64 = await fileToBase64(f);
+          state.answers.roof_photo_base64 = b64;
+          state.answers.roof_photo_url = "";
+          state.photoUploading = true;
+          render();
+          try {
+            const url = await uploadToSupabase(f);
+            state.answers.roof_photo_url = url;
+          } catch (err) {
+            console.error(err);
+            state.answers.roof_photo_url = "";
+            const e2 = document.getElementById("err_photo");
+            if (e2) e2.textContent = "Upload failed — please try again or pick a smaller photo.";
+          } finally {
+            state.photoUploading = false;
+            render();
+          }
+        });
+      },
+      validate() { return null; } // optional
+    },
+    {
+      title: "Where should we send your analysis?",
+      sub: "We'll text you when it's ready — usually within a few minutes.",
+      render() {
+        const a = state.answers;
+        return `
+          <div class="field">
+            <label class="lbl" for="full_name">Full name</label>
+            <input id="full_name" type="text" autocomplete="name" value="${esc(a.full_name)}" />
+            <div class="err" id="err_full_name"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="email">Email</label>
+            <input id="email" type="email" autocomplete="email" value="${esc(a.email)}" />
+            <div class="err" id="err_email"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="phone">Phone</label>
+            <input id="phone" type="tel" autocomplete="tel" value="${esc(a.phone)}" />
+            <div class="err" id="err_phone"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="street_address">Street address</label>
+            <input id="street_address" type="text" autocomplete="street-address" value="${esc(a.street_address)}" />
+            <div class="err" id="err_street_address"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="zip_code">ZIP code</label>
+            <input id="zip_code" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" value="${esc(a.zip_code)}" />
+            <div class="err" id="err_zip_code"></div>
+          </div>
+        `;
+      },
+      after() {
+        ["full_name","email","phone","street_address","zip_code"].forEach((id) => {
+          document.getElementById(id).addEventListener("input", (e) => {
+            state.answers[id] = e.target.value.trim();
+          });
+        });
+      },
+      validate() {
+        const a = state.answers;
+        let firstErr = null;
+        const set = (id, msg) => {
+          const el = document.getElementById("err_" + id);
+          if (el) el.textContent = msg || "";
+          if (msg && !firstErr) firstErr = msg;
+        };
+        set("full_name", a.full_name.length >= 2 ? "" : "Please enter your full name.");
+        set("email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email) ? "" : "Please enter a valid email.");
+        const digits = a.phone.replace(/\D/g, "");
+        set("phone", digits.length >= 7 ? "" : "Please enter a valid phone number.");
+        set("street_address", a.street_address.length >= 4 ? "" : "Please enter your street address.");
+        set("zip_code", /^[0-9A-Za-z][0-9A-Za-z\- ]{2,9}$/.test(a.zip_code) ? "" : "Please enter a valid ZIP code.");
+        return firstErr;
+      }
+    }
+  ];
+
+  // -------------------- Helpers --------------------
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function choices(key, opts) {
+    return opts.map(o => `
+      <label class="opt ${state.answers[key] === o.v ? "checked" : ""}">
+        <input type="radio" name="${key}" value="${o.v}" ${state.answers[key] === o.v ? "checked" : ""} />
+        <span>${o.l}</span>
+      </label>
+    `).join("");
+  }
+
+  function fileToBase64(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function uploadToSupabase(file) {
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const id = (crypto.randomUUID && crypto.randomUUID()) || (Date.now() + "-" + Math.random().toString(36).slice(2));
+    const path = `${id}.${ext}`;
+    const endpoint = `${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${path}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "apikey": SUPABASE_ANON_KEY,
+        "x-upsert": "true",
+        "Content-Type": file.type || "image/jpeg"
+      },
+      body: file
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error("Supabase upload failed: " + res.status + " " + text);
+    }
+    return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${path}`;
+  }
+
+  function render() {
+    const total = steps.length;
+    const i = state.stepIndex;
+    bar.style.width = Math.round((i / total) * 100) + "%";
+
+    const step = steps[i];
+    const title = typeof step.title === "function" ? step.title() : step.title;
+    const sub   = typeof step.sub   === "function" ? step.sub()   : (step.sub || "");
+
+    card.innerHTML = `
+      <h1>${esc(title)}</h1>
+      ${sub ? `<p class="sub">${esc(sub)}</p>` : ""}
+      <div class="step active" id="stepBody">${step.render()}</div>
+      <div class="actions">
+        ${i > 0 ? `<button class="btn-secondary" id="back">Back</button>` : ""}
+        <button class="btn-primary" id="next">${i === steps.length - 1 ? "Get my analysis" : "Next"}</button>
+      </div>
+    `;
+
+    // Wire radios
+    card.querySelectorAll('input[type="radio"]').forEach(r => {
+      r.addEventListener("change", (e) => {
+        const name = e.target.name;
+        state.answers[name] = e.target.value;
+        card.querySelectorAll(`input[name="${name}"]`).forEach(other => {
+          other.closest("label.opt").classList.toggle("checked", other.checked);
+        });
+      });
+    });
+
+    if (typeof step.after === "function") step.after();
+
+    document.getElementById("next").addEventListener("click", onNext);
+    const back = document.getElementById("back");
+    if (back) back.addEventListener("click", () => { state.stepIndex--; render(); });
+  }
+
+  async function onNext() {
+    const step = steps[state.stepIndex];
+    const err = step.validate();
+    if (err) {
+      // Generic step-level error (only used when there's no field-specific error placeholder)
+      // Field-level errors are already painted by validate() for the contact step.
+      if (!document.querySelector(".err") || !document.querySelector(".err").textContent) {
+        alert(err);
+      }
+      return;
+    }
+    if (state.stepIndex < steps.length - 1) {
+      state.stepIndex++;
+      render();
+      return;
+    }
+    await submit();
+  }
+
+  async function submit() {
+    const next = document.getElementById("next");
+    next.disabled = true;
+    next.textContent = "Sending…";
+    bar.style.width = "100%";
+
+    const a = state.answers;
+    const payload = {
+      property_type: a.property_type,
+      roof_age: a.roof_age,
+      roof_material: a.roof_material,
+      visible_damage: a.visible_damage,
+      leak_history: a.leak_history,
+      last_inspection: a.last_inspection,
+      desired_style: a.desired_style,
+      budget_range: a.budget_range,
+      full_name: a.full_name,
+      email: a.email,
+      phone: a.phone,
+      street_address: a.street_address,
+      zip_code: a.zip_code,
+      roof_photo_url: a.roof_photo_url,
+      submitted_at: new Date().toISOString()
+    };
+    try {
+      await fetch(WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (_) {
+      // Network errors don't block confirmation — Make.com webhook is fire-and-forget for the user.
+    }
+    showConfirmation();
+  }
+
+  function showConfirmation() {
+    const a = state.answers;
+    const lines = [
+      "Hi Appointwise, I just finished the roof quiz. Here's what I shared:",
+      "",
+      `• Name: ${a.full_name}`,
+      `• Email: ${a.email}`,
+      `• Phone: ${a.phone}`,
+      `• Address: ${a.street_address}, ${a.zip_code}`,
+      `• Property type: ${a.property_type}`,
+      `• Roof age: ${a.roof_age}`,
+      `• Material: ${a.roof_material}`,
+      `• Visible damage: ${a.visible_damage}`,
+      `• Leak history: ${a.leak_history}`,
+      `• Last inspection: ${a.last_inspection}`,
+      `• Desired style: ${a.desired_style}`,
+      `• Budget: ${a.budget_range}`,
+      `• Photo uploaded: ${a.roof_photo_url ? "yes" : "no"}`,
+      "",
+      "I'd like to book an appointment."
+    ];
+    const waMsg = encodeURIComponent(lines.join("\n"));
+    const waHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${waMsg}`;
+
+    card.innerHTML = `
+      <div class="confirm">
+        <h1>Thanks — your analysis is on its way.</h1>
+        <p>We'll review your roof details and get back to you shortly.</p>
+        <a class="wa-btn" href="${waHref}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 1.9 6.5L4 29l7.7-2c1.8 1 3.9 1.5 6 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.7c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.6 1.2 1.2-4.5-.3-.4A9.7 9.7 0 0 1 6.3 15c0-5.3 4.4-9.7 9.7-9.7s9.7 4.4 9.7 9.7-4.4 9.7-9.7 9.7zm5.6-7.3c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.1-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5 0 1.5 1 2.9 1.2 3.1.2.2 2.1 3.2 5.1 4.4.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.4z"/>
+          </svg>
+          Text us on WhatsApp to book
+        </a>
+        <p class="legal">Tap the button to text us directly. We typically reply within minutes during business hours.</p>
+        <div class="owner">
+          <img src="${OWNER_PHOTO_URL}" alt="${esc(OWNER_NAME)}" />
+          <div class="name">${esc(OWNER_NAME)}</div>
+          <div class="sig">Owner</div>
+        </div>
+      </div>
+    `;
+  }
+
+  render();
+</script>
+</body>
+</html>
